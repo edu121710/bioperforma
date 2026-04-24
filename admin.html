@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BioPerforma · Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg:      #060a10;
+    --bg2:     #0b111c;
+    --surface: #111827;
+    --surf2:   #1a2236;
+    --border:  rgba(255,255,255,0.08);
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --accent:  #00d8a4;
+    --glow:    rgba(0,216,164,0.15);
+    --danger:  #e05c5c;
+    --ok:      #50c898;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 50% 40% at 15% 10%, rgba(0,216,164,0.07) 0%, transparent 55%),
+      radial-gradient(ellipse 40% 30% at 85% 85%, rgba(106,175,240,0.05) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 0 20px; }
+
+  /* ── Header ── */
+  header {
+    padding: 28px 0 22px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+  }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), #00a8d4);
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    box-shadow: 0 0 16px var(--glow);
+  }
+  .logo-name { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; color: #fff; }
+  .logo-name span { color: var(--accent); }
+  .logo-badge {
+    font-size: 0.58rem; background: rgba(0,216,164,0.12); border: 1px solid rgba(0,216,164,0.25);
+    color: var(--accent); padding: 2px 9px; border-radius: 10px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  #logoutBtn {
+    font-size: 0.7rem; color: var(--muted); background: none; border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 14px; cursor: pointer; display: none; transition: all 0.18s;
+  }
+  #logoutBtn:hover { color: var(--danger); border-color: var(--danger); }
+
+  /* ── LOGIN SCREEN ── */
+  #loginScreen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: calc(100vh - 80px); padding: 40px 0;
+  }
+  .login-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 40px 36px; width: 100%; max-width: 400px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .login-card h2 {
+    font-family: 'Syne', sans-serif; font-size: 1.35rem; font-weight: 800;
+    color: #fff; margin-bottom: 6px;
+  }
+  .login-card p { font-size: 0.78rem; color: var(--muted); margin-bottom: 28px; }
+
+  /* ── ADMIN DASHBOARD ── */
+  #adminScreen { display: none; padding: 36px 0 60px; }
+
+  /* ── Shared form styles ── */
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 2px; color: var(--accent);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; margin-bottom: 28px;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 0.73rem; font-weight: 500; color: var(--muted); }
+  label span { color: var(--danger); }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  textarea,
+  select {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'Outfit', sans-serif; font-size: 0.85rem;
+    padding: 10px 13px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  select option { background: var(--surface); }
+
+  /* File drop zone */
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 28px 20px;
+    text-align: center; cursor: pointer; transition: all 0.2s;
+    background: var(--bg2); position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--accent); background: var(--glow); }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .drop-text { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+  .drop-text strong { color: var(--accent); }
+  .file-name { margin-top: 10px; font-size: 0.75rem; color: var(--ok); font-weight: 500; display: none; }
+
+  /* Buttons */
+  .btn-primary {
+    background: var(--accent); color: #060a10;
+    font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 0.85rem;
+    border: none; border-radius: 10px; padding: 12px 24px;
+    cursor: pointer; transition: all 0.18s; width: 100%; margin-top: 8px;
+  }
+  .btn-primary:hover { background: #00b899; box-shadow: 0 4px 20px var(--glow); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Progress bar */
+  .progress-wrap { margin-top: 12px; display: none; }
+  .progress-bar {
+    height: 4px; background: var(--bg2); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent); border-radius: 2px;
+    width: 0%; transition: width 0.3s ease;
+  }
+  .progress-label { font-size: 0.68rem; color: var(--muted); margin-top: 6px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    padding: 12px 20px; border-radius: 12px; font-size: 0.8rem; font-weight: 500;
+    background: var(--surface); border: 1px solid var(--border);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s ease; pointer-events: none; max-width: 320px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.ok { border-color: var(--ok); color: var(--ok); }
+  #toast.err { border-color: var(--danger); color: var(--danger); }
+
+  /* ── Artifact list ── */
+  .artifact-item {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+    animation: fadeUp 0.3s ease both;
+  }
+  .artifact-item:last-child { border-bottom: none; }
+  .artifact-info { flex: 1; }
+  .artifact-cat {
+    font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 3px;
+  }
+  .artifact-title { font-size: 0.88rem; font-weight: 600; color: #fff; margin-bottom: 2px; }
+  .artifact-date { font-size: 0.65rem; color: var(--muted); }
+  .artifact-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; margin-top: 2px; }
+  .btn-view {
+    font-size: 0.68rem; color: var(--accent); background: none;
+    border: 1px solid rgba(0,216,164,0.3); border-radius: 7px; padding: 5px 11px;
+    cursor: pointer; text-decoration: none; transition: all 0.18s;
+  }
+  .btn-view:hover { background: var(--glow); }
+  .btn-del {
+    font-size: 0.68rem; color: var(--muted); background: none;
+    border: 1px solid var(--border); border-radius: 7px; padding: 5px 11px;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-del:hover { color: var(--danger); border-color: var(--danger); }
+
+  .empty-list { text-align: center; padding: 40px; color: var(--muted); font-size: 0.8rem; }
+
+  /* Loading spinner */
+  .spinner {
+    width: 28px; height: 28px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 30px auto;
+  }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 520px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .login-card { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════╗
+     ║  CONFIGURACIÓN — edita estas 2 líneas   ║
+     ╚══════════════════════════════════════════╝ -->
+<script>
+  const SUPABASE_URL      = 'https://acwxnswkisfwspzuddlb.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjd3huc3draXNmd3NwenVkZGxiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwMDM1NjksImV4cCI6MjA5MjU3OTU2OX0.WwB9_sHiuTf9lfR5LiqjK_4Rw4Ow-YvdgN0AV1keCWY';
+</script>
+
+<header>
+  <div class="wrap">
+    <div class="header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">🧬</div>
+        <div class="logo-name">Bio<span>Performa</span></div>
+        <span class="logo-badge">Admin</span>
+      </a>
+      <button id="logoutBtn" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="loginScreen">
+  <div class="wrap">
+    <div class="login-card">
+      <h2>Acceso Admin</h2>
+      <p>Ingresa con tu cuenta de administrador para subir y gestionar artefactos.</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" placeholder="educorrea11@gmail.com" value="educorrea11@gmail.com">
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <button class="btn-primary" onclick="doLogin()" id="loginBtn">Ingresar →</button>
+        <div id="loginErr" style="font-size:0.72rem;color:var(--danger);text-align:center;display:none;margin-top:4px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ADMIN DASHBOARD ══════════════ -->
+<div id="adminScreen">
+  <div class="wrap">
+
+    <!-- Upload form -->
+    <div class="section-title">⬆ Subir nuevo artefacto</div>
+    <div class="form-card">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Título <span>*</span></label>
+          <input type="text" id="uTitulo" placeholder="Ej: Déficit Calórico → Tiroides → Metabolismo Lento">
+        </div>
+        <div class="form-group full">
+          <label>Descripción</label>
+          <textarea id="uDesc" placeholder="Breve descripción del artefacto para la galería..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Categoría <span>*</span></label>
+          <select id="uCat">
+            <option value="">— Selecciona —</option>
+            <option>Endocrinología</option>
+            <option>Neurología</option>
+            <option>Fisiología</option>
+            <option>Farmacología</option>
+            <option>Anatomía</option>
+            <option>Bioquímica</option>
+            <option>Inmunología</option>
+            <option>Nutrición</option>
+            <option>Mecánica del Entrenamiento</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Archivo HTML <span>*</span></label>
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="uFile" accept=".html" onchange="onFile(this)">
+            <div class="drop-icon">📄</div>
+            <div class="drop-text">Arrastra tu <strong>.html</strong> aquí<br>o haz clic para seleccionar</div>
+            <div class="file-name" id="fileName"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">Subiendo...</div>
+      </div>
+
+      <button class="btn-primary" id="uploadBtn" onclick="subirArtefacto()">Publicar artefacto</button>
+    </div>
+
+    <!-- Artifact list -->
+    <div class="section-title">📚 Artefactos publicados</div>
+    <div class="form-card" id="listCard">
+      <div class="spinner"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── Categorías y colores ──
+const CATS = {
+  'Endocrinología':             '#e05c5c',
+  'Neurología':                 '#9b7af0',
+  'Fisiología':                 '#6aaff0',
+  'Farmacología':               '#f0903a',
+  'Anatomía':                   '#50c898',
+  'Bioquímica':                 '#a8d050',
+  'Inmunología':                '#f0c040',
+  'Nutrición':                  '#50c8c8',
+  'Mecánica del Entrenamiento': '#f08c55',
+};
+
+// ── Init Supabase ──
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ── Toast ──
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  setTimeout(() => el.className = '', 3500);
+}
+
+// ── Auth state ──
+sb.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    showAdmin();
+  } else {
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('adminScreen').style.display = 'none';
+    document.getElementById('logoutBtn').style.display = 'none';
+  }
+});
+
+function showAdmin() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminScreen').style.display = 'block';
+  document.getElementById('logoutBtn').style.display = 'block';
+  cargarLista();
+}
+
+// ── Login ──
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  const btn   = document.getElementById('loginBtn');
+  const err   = document.getElementById('loginErr');
+
+  btn.textContent = 'Ingresando...'; btn.disabled = true; err.style.display = 'none';
+
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) {
+    err.textContent = 'Credenciales incorrectas. Verifica tu email y contraseña.';
+    err.style.display = 'block';
+    btn.textContent = 'Ingresar →'; btn.disabled = false;
+  }
+}
+
+async function logout() {
+  await sb.auth.signOut();
+  toast('Sesión cerrada', 'ok');
+}
+
+// ── File input ──
+function onFile(input) {
+  if (input.files[0]) {
+    const fn = document.getElementById('fileName');
+    fn.textContent = '✓ ' + input.files[0].name;
+    fn.style.display = 'block';
+  }
+}
+
+// Drag-and-drop visual
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.html')) {
+    const input = document.getElementById('uFile');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    onFile(input);
+  } else {
+    toast('Solo se aceptan archivos .html', 'err');
+  }
+});
+
+// ── Subir artefacto ──
+async function subirArtefacto() {
+  const titulo = document.getElementById('uTitulo').value.trim();
+  const desc   = document.getElementById('uDesc').value.trim();
+  const cat    = document.getElementById('uCat').value;
+  const file   = document.getElementById('uFile').files[0];
+
+  if (!titulo) return toast('El título es obligatorio', 'err');
+  if (!cat)    return toast('Selecciona una categoría', 'err');
+  if (!file)   return toast('Selecciona un archivo .html', 'err');
+
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true; btn.textContent = 'Publicando...';
+
+  const progressWrap = document.getElementById('progressWrap');
+  const progressFill = document.getElementById('progressFill');
+  const progressLabel = document.getElementById('progressLabel');
+  progressWrap.style.display = 'block';
+
+  try {
+    // 1. Subir archivo al storage
+    const slug = titulo.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60);
+    const fileName = `${slug}-${Date.now()}.html`;
+
+    progressLabel.textContent = 'Subiendo archivo...';
+    progressFill.style.width = '40%';
+
+    const { data: storData, error: storErr } = await sb.storage
+      .from('artefactos-html')
+      .upload(fileName, file, { contentType: 'text/html', upsert: false });
+
+    if (storErr) throw new Error('Error al subir archivo: ' + storErr.message);
+
+    progressFill.style.width = '70%';
+    progressLabel.textContent = 'Guardando registro...';
+
+    // 2. Obtener URL pública
+    const { data: { publicUrl } } = sb.storage
+      .from('artefactos-html')
+      .getPublicUrl(fileName);
+
+    // 3. Insertar en tabla
+    const { error: dbErr } = await sb.from('artefactos').insert({
+      titulo, descripcion: desc || null, categoria: cat, archivo_url: publicUrl
+    });
+
+    if (dbErr) throw new Error('Error al guardar: ' + dbErr.message);
+
+    progressFill.style.width = '100%';
+    progressLabel.textContent = '¡Publicado!';
+
+    toast('✓ Artefacto publicado correctamente', 'ok');
+
+    // Reset form
+    setTimeout(() => {
+      document.getElementById('uTitulo').value = '';
+      document.getElementById('uDesc').value = '';
+      document.getElementById('uCat').value = '';
+      document.getElementById('uFile').value = '';
+      document.getElementById('fileName').style.display = 'none';
+      progressWrap.style.display = 'none';
+      progressFill.style.width = '0%';
+      btn.disabled = false; btn.textContent = 'Publicar artefacto';
+      cargarLista();
+    }, 1200);
+
+  } catch (e) {
+    toast(e.message, 'err');
+    btn.disabled = false; btn.textContent = 'Publicar artefacto';
+    progressWrap.style.display = 'none';
+  }
+}
+
+// ── Cargar lista ──
+async function cargarLista() {
+  const card = document.getElementById('listCard');
+  card.innerHTML = '<div class="spinner"></div>';
+
+  const { data, error } = await sb
+    .from('artefactos')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) { card.innerHTML = '<div class="empty-list">Error al cargar artefactos.</div>'; return; }
+  if (!data || data.length === 0) {
+    card.innerHTML = '<div class="empty-list">Aún no hay artefactos publicados.</div>';
+    return;
+  }
+
+  card.innerHTML = data.map((a, i) => {
+    const color = CATS[a.categoria] || '#00d8a4';
+    const fecha = new Date(a.created_at).toLocaleDateString('es-CL', { year:'numeric', month:'short', day:'numeric' });
+    return `
+      <div class="artifact-item" style="animation-delay:${i*0.05}s">
+        <div class="artifact-info">
+          <div class="artifact-cat" style="color:${color}">${a.categoria}</div>
+          <div class="artifact-title">${a.titulo}</div>
+          <div class="artifact-date">${fecha}</div>
+        </div>
+        <div class="artifact-actions">
+          <a class="btn-view" href="${a.archivo_url}" target="_blank">Ver →</a>
+          <button class="btn-del" onclick="eliminar('${a.id}', '${a.archivo_url}')">🗑</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── Eliminar ──
+async function eliminar(id, url) {
+  if (!confirm('¿Eliminar este artefacto? Esta acción no se puede deshacer.')) return;
+
+  // Extraer nombre de archivo del URL
+  const parts = url.split('/artefactos-html/');
+  const filePath = parts[1];
+
+  const [{ error: storErr }, { error: dbErr }] = await Promise.all([
+    sb.storage.from('artefactos-html').remove([filePath]),
+    sb.from('artefactos').delete().eq('id', id),
+  ]);
+
+  if (storErr || dbErr) {
+    toast('Error al eliminar. Intenta de nuevo.', 'err'); return;
+  }
+  toast('Artefacto eliminado', 'ok');
+  cargarLista();
+}
+</script>
+</body>
+</html>
