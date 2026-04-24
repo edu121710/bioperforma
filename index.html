@@ -393,7 +393,7 @@ function renderCards() {
     const color = CATS[a.categoria] || 'var(--accent)';
     const fecha = new Date(a.created_at).toLocaleDateString('es-CL', { year:'numeric', month:'short', day:'numeric' });
     return `
-      <a class="card" href="${a.archivo_url}" target="_blank" rel="noopener"
+      <a class="card" href="viewer.html?url=${encodeURIComponent(a.archivo_url)}&titulo=${encodeURIComponent(a.titulo)}"
          style="border-color:rgba(${hexToRgb(color)},0.25); animation-delay:${i*0.04}s"
          onmouseenter="this.style.borderColor='${color}40';this.style.boxShadow='0 16px 40px rgba(0,0,0,0.5),0 0 0 1px ${color}30'"
          onmouseleave="this.style.borderColor='rgba(${hexToRgb(color)},0.25)';this.style.boxShadow=''">
