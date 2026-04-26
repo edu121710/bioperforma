@@ -1,0 +1,10 @@
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Carpeta de libros y papers (solo local, no va al repo)
+Libros, papers,etc/
+
+# Claude context (solo local)
+CLAUDE.md

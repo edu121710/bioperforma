@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #080b12;
+    --bg2:       #0e1320;
+    --surface:   #131928;
+    --border:    rgba(255,255,255,0.07);
+    --text:      #d4dae8;
+    --muted:     #5a6580;
+    --accent:    #f0c040;
+
+    --c1: #e05c5c;  --c1t: rgba(224,92,92,0.12);
+    --c2: #f0903a;  --c2t: rgba(240,144,58,0.12);
+    --c3: #9b7af0;  --c3t: rgba(155,122,240,0.12);
+    --c4: #6aaff0;  --c4t: rgba(106,175,240,0.12);
+    --c5: #50c898;  --c5t: rgba(80,200,152,0.12);
+    --c6: #a8d050;  --c6t: rgba(168,208,80,0.12);
+    --c7: #f08c55;  --c7t: rgba(240,140,85,0.12);
+    --c8: #e05c5c;  --c8t: rgba(224,92,92,0.18);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 48px;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(240,192,64,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 90% 80%, rgba(106,175,240,0.05) 0%, transparent 50%);
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .header-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(240,192,64,0.1);
+    border: 1px solid rgba(240,192,64,0.25);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    margin-bottom: 6px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(240,192,64,0.07); }
+  .btn.active { border-color: var(--accent); color: var(--accent); background: rgba(240,192,64,0.12); }
+  .hint {
+    text-align: center;
+    font-size: 0.66rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 4px;
+    opacity: 0.7;
+  }
+
+  /* ── Flow ── */
+  .flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+
+  /* ── Step ── */
+  .step {
+    width: 100%; max-width: 680px;
+    display: flex; align-items: stretch; gap: 12px;
+    cursor: pointer;
+    animation: slideIn 0.4s ease both;
+  }
+  .step:nth-child(1) { animation-delay: 0.05s; }
+  .step:nth-child(2) { animation-delay: 0.10s; }
+  .step:nth-child(3) { animation-delay: 0.15s; }
+  .step:nth-child(4) { animation-delay: 0.20s; }
+  .step:nth-child(5) { animation-delay: 0.25s; }
+  .step:nth-child(6) { animation-delay: 0.30s; }
+  .step:nth-child(7) { animation-delay: 0.35s; }
+  .step:nth-child(8) { animation-delay: 0.40s; }
+  .step:nth-child(9) { animation-delay: 0.45s; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-18px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── Icon rail ── */
+  .step-rail {
+    width: 52px; min-width: 52px;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 14px;
+  }
+  .icon-circle {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    border: 2px solid;
+    background: var(--bg);
+    position: relative; z-index: 2;
+    transition: transform 0.2s, box-shadow 0.2s;
+    flex-shrink: 0;
+  }
+  .step:hover .icon-circle { transform: scale(1.1); }
+  .icon-line {
+    width: 2px; flex: 1; min-height: 16px;
+    margin-top: 5px; border-radius: 1px;
+    opacity: 0.4;
+  }
+
+  /* ── Card body ── */
+  .step-body {
+    flex: 1;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin: 6px 0;
+    border-left: 3px solid;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .step-body::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.02) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .step:hover .step-body {
+    transform: translateX(5px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+  }
+  .step.open .step-body { box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
+
+  .step-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .step-header-left { flex: 1; }
+  .step-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.58rem; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 3px; opacity: 0.8;
+  }
+  .step-title { font-size: 0.88rem; font-weight: 700; margin-bottom: 3px; color: #e8edf8; }
+  .step-desc { font-size: 0.74rem; color: var(--muted); line-height: 1.55; }
+
+  /* Toggle chevron */
+  .chevron {
+    font-size: 0.75rem;
+    color: var(--muted);
+    transition: transform 0.28s ease, color 0.2s;
+    margin-top: 3px;
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+  .step.open .chevron { transform: rotate(90deg); opacity: 1; }
+  .step:hover .chevron { opacity: 1; }
+
+  /* ── Detail box ── */
+  .detail-box {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.38s cubic-bezier(0.4,0,0.2,1), opacity 0.3s ease, margin-top 0.28s;
+    opacity: 0;
+    margin-top: 0;
+  }
+  .detail-box.open {
+    max-height: 700px;
+    opacity: 1;
+    margin-top: 12px;
+  }
+  .detail-inner {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    font-size: 0.74rem;
+    color: #b8c2d8;
+    line-height: 1.7;
+    border-left: 3px dashed;
+  }
+  .detail-inner b { color: #fff; }
+  .pill {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin: 2px 3px 2px 0;
+    border: 1px solid;
+  }
+
+  /* ── Color themes per step ── */
+  .s1 { --c: var(--c1); --ct: var(--c1t); }
+  .s2 { --c: var(--c2); --ct: var(--c2t); }
+  .s3 { --c: var(--c3); --ct: var(--c3t); }
+  .s4 { --c: var(--c4); --ct: var(--c4t); }
+  .s5 { --c: var(--c5); --ct: var(--c5t); }
+  .s6 { --c: var(--c6); --ct: var(--c6t); }
+  .s7 { --c: var(--c7); --ct: var(--c7t); }
+  .s8 { --c: var(--c8); --ct: var(--c8t); }
+  .s9 { --c: #50c8c8; --ct: rgba(80,200,200,0.12); }
+
+  .icon-circle  { border-color: var(--c); color: var(--c); }
+  .step.open .icon-circle { box-shadow: 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
+  .icon-line    { background: var(--c); }
+  .step-body    { background: var(--ct); border-color: var(--c); }
+  .step-label   { color: var(--c); }
+  .detail-inner { border-color: var(--c); }
+  .chevron      { color: var(--c); }
+  .pill         { background: color-mix(in srgb, var(--c) 15%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); color: var(--c); }
+
+  /* ── Summary ── */
+  .summary {
+    margin-top: 28px; max-width: 680px; width: 100%;
+    background: rgba(240,192,64,0.06);
+    border: 1px solid rgba(240,192,64,0.2);
+    border-radius: 16px; padding: 18px 22px;
+    animation: slideIn 0.5s 0.5s ease both;
+  }
+  .summary-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px;
+  }
+  .chain {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  }
+  .chain-node {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 0.7rem;
+    color: var(--text);
+    white-space: nowrap;
+    transition: all 0.18s;
+  }
+  .chain-node:hover { border-color: var(--accent); color: var(--accent); }
+  .chain-arrow { color: var(--muted); font-size: 0.8rem; }
+  .chain-end {
+    background: rgba(224,92,92,0.15);
+    border-color: rgba(224,92,92,0.4);
+    color: #e05c5c; font-weight: 700;
+  }
+
+  /* ── NEAT / Reversal note ── */
+  .extra-note {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: rgba(80,200,200,0.06);
+    border: 1px solid rgba(80,200,200,0.2);
+    border-radius: 10px;
+    font-size: 0.72rem;
+    color: #a0d8d8;
+    line-height: 1.6;
+  }
+  .extra-note b { color: #50c8c8; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">Fisiología · Endocrinología</div>
+  <h1>Déficit Calórico → <span>Metabolismo Lento</span></h1>
+  <div class="subtitle">Eje: Leptina → Hipotálamo → Hipófisis → Tiroides</div>
+</div>
+
+<div class="controls">
+  <button class="btn" id="btnAll" onclick="expandAll()">▼ Expandir todo</button>
+  <button class="btn" id="btnNone" onclick="collapseAll()">▲ Colapsar todo</button>
+</div>
+<p class="hint">👆 Haz clic en cada paso para ver el detalle celular y molecular</p>
+
+<div class="flow">
+
+  <!-- PASO 1 -->
+  <div class="step s1" onclick="toggle(this,'d1')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">🍽️</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 1 · Tejido Adiposo</div>
+          <div class="step-title">Déficit calórico prolongado → Pierdes grasa corporal</div>
+          <div class="step-desc">Menos adipocitos activos = menos producción de leptina.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d1">
+        <div class="detail-inner">
+          <b>🔬 A nivel celular:</b><br><br>
+          Los <b>adipocitos</b> (células del tejido graso) fabrican leptina en función de sus reservas de triglicéridos.<br><br>
+          Con déficit sostenido, los adipocitos se <b>vacían de triglicéridos</b>. Al achicarse, el <b>gen LEP</b> que codifica la leptina queda reprimido.<br><br>
+          <span class="pill">Gen LEP ↓</span><span class="pill">Triglicéridos ↓</span><span class="pill">Adipocito se vacía</span><br><br>
+          ➜ Menos adipocito lleno = <b>menos leptina secretada al torrente sanguíneo</b>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 2 -->
+  <div class="step s2" onclick="toggle(this,'d2')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">📉</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 2 · Torrente Sanguíneo</div>
+          <div class="step-title">Leptina circulante cae en plasma</div>
+          <div class="step-desc">La leptina viaja por sangre hasta el cerebro para informar el estado energético del cuerpo.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d2">
+        <div class="detail-inner">
+          <b>🔬 Función de la leptina:</b><br><br>
+          Es una <b>hormona peptídica</b> de 167 aminoácidos. Cruza la <b>barrera hematoencefálica</b> mediante transportadores específicos (receptor <b>LepR / ObRb</b>).<br><br>
+          Mensaje normal al cerebro: <em>"Hay energía, puedes gastar con normalidad."</em><br><br>
+          Con déficit prolongado sus niveles pueden caer <b>50–70 %</b> en pocas semanas, señalizando falsa hambruna.<br><br>
+          <span class="pill">LepR ↓</span><span class="pill">Señal de escasez</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 3 -->
+  <div class="step s3" onclick="toggle(this,'d3')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">🧠</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 3 · Hipotálamo</div>
+          <div class="step-title">Hipotálamo detecta la caída → interpreta ESCASEZ</div>
+          <div class="step-desc">Sin leptina, el hipotálamo activa mecanismos de ahorro energético.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d3">
+        <div class="detail-inner">
+          <b>🔬 Neuronas del núcleo arcuato:</b><br><br>
+          • <b>Neuronas NPY/AgRP</b>: se activan con leptina baja → señal "AHORRA energía, aumenta apetito"<br>
+          • <b>Neuronas POMC/CART</b>: se inhiben → dejan de promover el gasto energético<br><br>
+          Este cambio hace que el hipotálamo <b>reduzca la síntesis de TRH</b> (hormona liberadora de tirotropina) como mecanismo de supervivencia.<br><br>
+          <span class="pill">NPY/AgRP ↑</span><span class="pill">POMC ↓</span><span class="pill">TRH ↓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 4 -->
+  <div class="step s4" onclick="toggle(this,'d4')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">📡</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 4 · Hipotálamo → Hipófisis</div>
+          <div class="step-title">Menos TRH → La hipófisis recibe menos estímulo</div>
+          <div class="step-desc">TRH es la "orden" que envía el hipotálamo para que la hipófisis produzca TSH.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d4">
+        <div class="detail-inner">
+          <b>🔬 ¿Cómo funciona la TRH?</b><br><br>
+          La <b>TRH</b> es un tripéptido (solo <b>3 aminoácidos</b>: pGlu-His-Pro). Viaja por el <b>sistema porta hipofisario</b> y se une a receptores en células <b>tirotropas</b> de la hipófisis anterior.<br><br>
+          Si cae la TRH → las tirotropas reciben menos señal → producen <b>menos TSH</b>.<br><br>
+          <span class="pill">TRH ↓</span><span class="pill">Tirotropas ↓</span><span class="pill">Señal frenada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 5 -->
+  <div class="step s5" onclick="toggle(this,'d5')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">🫘</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 5 · Hipófisis Anterior</div>
+          <div class="step-title">Hipófisis produce menos TSH</div>
+          <div class="step-desc">La TSH es la hormona que estimula directamente a la glándula tiroides para trabajar.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d5">
+        <div class="detail-inner">
+          <b>🔬 ¿Qué es la TSH?</b><br><br>
+          Es una glicoproteína (subunidades α y β) producida por las células tirotropas de la hipófisis anterior.<br><br>
+          Se une a <b>receptores TSHR</b> en las células foliculares de la tiroides, activa adenilciclasa → ↑ cAMP → producción de T4.<br><br>
+          Con menos TSH → la tiroides recibe menos órdenes → produce menos hormona.<br><br>
+          <b>Dato clínico:</b> TSH baja + T3/T4 bajas → supresión central (exactamente esto).<br><br>
+          <span class="pill">TSH ↓</span><span class="pill">cAMP ↓</span><span class="pill">Tiroides sin estímulo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 6 -->
+  <div class="step s6" onclick="toggle(this,'d6')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">🦋</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 6 · Glándula Tiroides</div>
+          <div class="step-title">Tiroides produce menos T4 (hormona inactiva)</div>
+          <div class="step-desc">T4 es la forma de transporte de la hormona tiroidea, aún sin efecto metabólico directo.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d6">
+        <div class="detail-inner">
+          <b>🔬 ¿Cómo fabrica T4 la tiroides?</b><br><br>
+          Las células foliculares capturan <b>yodo</b> de la sangre (simportador Na⁺/I⁻) y lo combinan con el aminoácido <b>tirosina</b> sobre la tiroglobulina → T4 (tiroxina: 4 átomos de yodo).<br><br>
+          La T4 sale al torrente unida a proteínas transportadoras (<b>TBG, prealbúmina</b>). Es biológicamente <b>inactiva</b> por sí sola.<br><br>
+          <span class="pill">T4 ↓</span><span class="pill">TBG ↓ carga</span><span class="pill">Yodo no usado</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 7 -->
+  <div class="step s7" onclick="toggle(this,'d7')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">⚗️</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 7 · Hígado, Riñón y Tejidos Periféricos</div>
+          <div class="step-title">T4 → menos T3 activa + más T3 reversa bloqueante</div>
+          <div class="step-desc">Doble problema: se produce menos T3 activa y aparece T3 reversa que ocupa los receptores sin activarlos.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d7">
+        <div class="detail-inner">
+          <b>🔬 La enzima clave: Deiodinasa</b><br><br>
+          • <b>Deiodinasa tipo 1 y 2</b>: convierten T4 → <b>T3 activa</b> (quitan el yodo del anillo externo, posición 5')<br>
+          • <b>Deiodinasa tipo 3</b>: convierte T4 → <b>T3 reversa (rT3)</b> — quita yodo del anillo interno, resultado inactivo<br><br>
+          Con déficit calórico, se <b>favorece la deiodinasa tipo 3</b>.<br><br>
+          La <b>rT3 actúa como llave falsa</b>: encaja en el receptor nuclear de T3 (TRβ) pero no lo activa → <b>bloquea a la T3 real por competencia</b>.<br><br>
+          <span class="pill">T3 activa ↓</span><span class="pill">rT3 ↑</span><span class="pill">Deiodinasa 3 ↑</span><span class="pill">TRβ bloqueado</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 8 -->
+  <div class="step s8" onclick="toggle(this,'d8')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">🐢</div>
+      <div class="icon-line"></div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Paso 8 · NEAT · Termogénesis</div>
+          <div class="step-title">El cuerpo también reduce el gasto invisible</div>
+          <div class="step-desc">Antes del plateau visible, el organismo ya recortó el gasto no ejercicio (NEAT) sin que lo notes.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d8">
+        <div class="detail-inner">
+          <b>🔬 ¿Qué es el NEAT?</b><br><br>
+          <b>Non-Exercise Activity Thermogenesis</b>: todo el gasto calórico que no es ejercicio planificado — caminar, gesticular, postura, inquietud.<br><br>
+          Con T3 baja + leptina baja, el cerebro reduce <b>inconscientemente</b> el NEAT: te mueves menos, te sientas más, te quedas quieto.<br><br>
+          Puede representar una caída de <b>200–500 kcal/día</b> que no se ve en el espejo ni en el gym, pero que explica gran parte del plateau.<br><br>
+          <span class="pill">NEAT ↓</span><span class="pill">Termogénesis ↓</span><span class="pill">Movimiento espontáneo ↓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 9 -->
+  <div class="step s9" onclick="toggle(this,'d9')" aria-expanded="false">
+    <div class="step-rail">
+      <div class="icon-circle">⚡</div>
+    </div>
+    <div class="step-body">
+      <div class="step-header">
+        <div class="step-header-left">
+          <div class="step-label">Resultado Final · Todo el cuerpo</div>
+          <div class="step-title">Metabolismo adaptado → Plateau de peso</div>
+          <div class="step-desc">Con menos T3 activa, el cuerpo gasta menos energía, baja la temperatura y el peso deja de caer.</div>
+        </div>
+        <div class="chevron">▶</div>
+      </div>
+      <div class="detail-box" id="d9">
+        <div class="detail-inner">
+          <b>🔬 ¿Qué controla la T3 en las células?</b><br><br>
+          La T3 entra al núcleo celular y activa genes que regulan:<br><br>
+          • <b>Termogénesis</b>: producción de calor en mitocondrias (UCP1)<br>
+          • <b>Frecuencia cardíaca</b>: la mantiene elevada<br>
+          • <b>Síntesis de proteínas</b>: construcción muscular activa<br>
+          • <b>Lipólisis</b>: oxidación de ácidos grasos<br>
+          • <b>GER</b>: calorías que quemas en reposo<br><br>
+          Con T3 baja → todo esto se frena → el mismo déficit calórico ya <b>no produce el mismo déficit real</b> → <b>PLATEAU</b>.<br><br>
+          <span class="pill">GER ↓</span><span class="pill">Lipólisis ↓</span><span class="pill">UCP1 ↓</span><span class="pill">FC ↓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="summary-title">⛓️ La cascada completa</div>
+    <div class="chain">
+      <span class="chain-node">↓ Grasa</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-node">↓ Leptina</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-node">↓ TRH</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-node">↓ TSH</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-node">↓ T4</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-node">↓ T3 + ↑ rT3</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-node">↓ NEAT</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-node chain-end">PLATEAU ⚠️</span>
+    </div>
+
+    <div class="extra-note" style="margin-top:14px">
+      <b>💡 ¿Cómo revertirlo?</b> — Las estrategias más efectivas incluyen <b>semanas de mantenimiento calórico</b> (diet breaks) cada 4–8 semanas, <b>días de recarga de carbohidratos</b> que elevan la leptina transitoriamente, y evitar déficits extremos (&gt;500 kcal/día por períodos prolongados). El objetivo: mantener la señal de leptina suficientemente alta para que el eje hipotálamo-tiroides no entre en modo ahorro.
+    </div>
+  </div>
+
+</div><!-- /flow -->
+
+<script>
+  function toggle(stepEl, id) {
+    const box = document.getElementById(id);
+    const isOpen = box.classList.contains('open');
+    box.classList.toggle('open', !isOpen);
+    stepEl.classList.toggle('open', !isOpen);
+    stepEl.setAttribute('aria-expanded', String(!isOpen));
+  }
+
+  function expandAll() {
+    document.querySelectorAll('.step').forEach(step => {
+      step.classList.add('open');
+      step.setAttribute('aria-expanded', 'true');
+    });
+    document.querySelectorAll('.detail-box').forEach(b => b.classList.add('open'));
+    document.getElementById('btnAll').classList.add('active');
+    document.getElementById('btnNone').classList.remove('active');
+  }
+
+  function collapseAll() {
+    document.querySelectorAll('.step').forEach(step => {
+      step.classList.remove('open');
+      step.setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('.detail-box').forEach(b => b.classList.remove('open'));
+    document.getElementById('btnNone').classList.add('active');
+    document.getElementById('btnAll').classList.remove('active');
+  }
+</script>
+</body>
+</html>
